@@ -107,6 +107,11 @@ body:has(.island) header h1{font-size:1.15rem}body:has(.island) main{padding-top
 #saved{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
 .player button{width:100%}.player b,.player small{display:block}.player .pet{width:56px;height:56px}
 .player .del{margin-top:10px;font-size:.75rem;min-height:36px;padding:4px}
+.ph svg{width:140px;height:130px;display:block;margin:auto}.ph.sm svg{width:52px;height:52px}
+.grid .ph{font-size:2.5rem}.grid .ph img,.grid .ph svg{width:100%;max-width:80px;height:72px}
+.cross .ph{position:relative;cursor:pointer}.cross .ph.x{opacity:.45}
+.cross .ph.x::after{content:"";position:absolute;left:0;right:0;top:50%;height:6px;background:#e0245e;transform:rotate(-40deg);border-radius:4px}
+.cross small{display:block;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -118,10 +123,18 @@ body:has(.island) header h1{font-size:1.15rem}body:has(.island) main{padding-top
 <script>
 const $=id=>document.getElementById(id),rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
 const mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
-const options=(a,pool)=>mix([a,...mix([...new Set(pool)].filter(x=>x!==a)).slice(0,level>=36?3:2)]);
+const options=(a,pool)=>mix([a,...mix([...new Set(pool)].filter(x=>x!==a)).slice(0,level>=42?3:2)]);
 const W='אַרְיֵה,Lion,🦁;בָּנָנָה,Banana,🍌;בַּיִת,House,🏠;גָּמָל,Camel,🐫;דָּג,Fish,🐟;דֹּב,Bear,🐻;כֶּלֶב,Dog,🐶;חָתוּל,Cat,🐱;לִימוֹן,Lemon,🍋;פִּיל,Elephant,🐘;צָב,Turtle,🐢;שֶׁמֶשׁ,Sun,☀️;תַּפּוּחַ,Apple,🍎;נֵר,Candle,🕯️;סוּס,Horse,🐴;פֶּרַח,Flower,🌸;עֵץ,Tree,🌳;זֶבְרָה,Zebra,🦓;תּוּת,Strawberry,🍓;כּוֹבַע,Hat,👒;מַפְתֵּחַ,Key (lock),🔑;בָּלוֹן,Balloon,🎈'.split(';').map(x=>{const [w,en,e]=x.split(',');return{w,en,e,b:w.replace(/[\u0591-\u05C7]/g,'')}});
 const abc=[...'אבגדהוזחטיכלמנסעפצקרשת'];
-const ph=(x,c='')=>'<span class="ph '+c+'" data-p="'+x.en+'">'+x.e+'</span>';
+const svg=b=>'<svg viewBox="0 0 100 100" stroke="#33285c" stroke-width="3" stroke-linejoin="round">'+b+'</svg>';
+const art={Fish:svg('<path d="M68 50L95 25V75Z" fill="#ff8c42"/><ellipse cx="42" cy="50" rx="35" ry="24" fill="#ffb347"/><circle cx="25" cy="43" r="4" fill="#222"/>'),
+Lemon:svg('<path d="M8 50Q20 45 26 30Q50 12 74 30Q80 45 92 50Q80 55 74 70Q50 88 26 70Q20 55 8 50Z" fill="#ffe135"/>'),
+Balloon:svg('<path d="M50 70Q38 82 54 96" fill="none"/><ellipse cx="50" cy="38" rx="28" ry="33" fill="#ff4d6d"/><path d="M45 77L50 70L55 77Z" fill="#ff4d6d"/>'),
+'Key (lock)':svg('<path d="M45 43H92V57H84V72H73V57H45Z" fill="#ffc933"/><circle cx="28" cy="50" r="22" fill="#ffc933"/><circle cx="24" cy="50" r="7" fill="#fff"/>'),
+Turtle:svg('<g fill="#8edb6b"><circle cx="84" cy="52" r="13"/><ellipse cx="28" cy="72" rx="9" ry="12"/><ellipse cx="62" cy="72" rx="9" ry="12"/></g><path d="M10 68Q12 24 45 24Q78 24 80 68Z" fill="#3f9b52"/><path d="M28 68L34 42H56L62 68M34 42L24 34M56 42L66 34" fill="none"/><circle cx="88" cy="49" r="3" fill="#222"/>')};
+const ph=(x,c='')=>art[x.en]?'<span class="ph '+c+'">'+art[x.en]+'</span>':'<span class="ph '+c+'" data-p="'+x.en+'">'+x.e+'</span>';
+document.addEventListener('click',e=>{const p=e.target.closest&&e.target.closest('.cross .ph');if(p)p.classList.toggle('x')});
+const crossable=(t,n)=>'<div class="cross">'+five(t,n)+'<small>אֶפְשָׁר לִלְחֹץ עַל פָּרִיט כְּדֵי לִמְחֹק</small></div>';
 const cache={};
 function photos(){document.querySelectorAll('[data-p]').forEach(async el=>{const t=el.dataset.p;try{cache[t]=cache[t]||fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t)).then(r=>r.json()).then(d=>d.thumbnail.source);const i=new Image();i.alt='';i.onload=()=>el.replaceChildren(i);i.src=await cache[t]}catch(e){}})}
 const five=(x,n)=>'<div class="five" style="--c:'+Math.min(n,5)+'">'+ph(x,'sm').repeat(n)+'</div>';
@@ -129,16 +142,10 @@ const things=()=>pick(W.filter(x=>['Apple','Flower','Fish','Balloon','Strawberry
 const nums=[1,2,3,4,5,6,7,8,9,10];
 const dot=c=>'<i class="dot" style="background:'+c+'"></i>';
 const letterGame=(last)=>()=>{const x=pick(W),at=b=>last?b[b.length-1]:b[0];return{q:g('מְצָא','מִצְאִי')+' אֶת הַצְּלִיל '+(last?'הַסּוֹגֵר':'הַפּוֹתֵחַ'),say:x.w,pic:ph(x),a:at(x.b),o:options(at(x.b),W.map(y=>at(y.b)))}};
-const texts=[['גַּל רָץ לַגַּן. בַּגַּן גָּר צָב. הַצָּב קָטָן.',[['מִי רָץ לַגַּן?','גַּל','דָּן','צָב'],['מִי גָּר בַּגַּן?','צָב','דָּג','גַּל'],['גַּל רָץ לַ___','גַּן','יָם','סַל']]],
-['דָּנָה קָמָה. אַבָּא שָׂם חָלָב בַּסַּל.',[['מִי קָמָה?','דָּנָה','תָּמָר','אַבָּא'],['מָה אַבָּא שָׂם בַּסַּל?','חָלָב','דָּג','צָב'],['אַבָּא שָׂם חָלָב בַּ___','סַל','גַּן','יָם']]],
-['תָּמָר שָׁרָה. סַבָּא שָׂמַח. הַדָּג שָׁט בַּיָּם.',[['מִי שָׁרָה?','תָּמָר','דָּנָה','סַבָּא'],['סַבָּא ___','שָׂמַח','רָץ','שָׁט'],['הַדָּג שָׁט בַּ___','יָם','סַל','גַּן']]],
-['גָּד אָכַל דָּג. אַבָּא אָכַל מָרָק.',[['מָה גָּד אָכַל?','דָּג','מָרָק','חָלָב'],['מִי אָכַל מָרָק?','אַבָּא','גָּד','סַבָּא']]],
-['נָדָב רָאָה נָמָל. הַנָּמָל קָטָן.',[['מָה נָדָב רָאָה?','נָמָל','גָּמָל','דָּג'],['הַנָּמָל ___','קָטָן','שָׂמַח','שָׁר']]],
-['מָחָר חַג. אַבָּא שָׂמַח.',[['מָתַי חַג?','מָחָר','עָבַר','אַף פַּעַם'],['אַבָּא ___','שָׂמַח','רָץ','שָׁט']]]];
-const T=()=>level<0?1:Math.floor(level/12);
+const T=()=>level<0?1:Math.floor(level/14);
 const eq=t=>'<div class="eq" dir="ltr">'+t+'</div>';
 const exercise=()=>{const top=[5,10,10,20,20][T()],c=2+rnd(top-1),x=1+rnd(c-1),y=c-x,plus=rnd(2),p=plus?[x,y,c]:[c,x,y],h=rnd(3),a=p[h],v=p.map((n,i)=>i===h?'_':n);
- return{q:g('מְצָא','מִצְאִי')+' אֶת הַמִּסְפָּר הֶחָסֵר',pic:eq(v[0]+(plus?' + ':' − ')+v[1]+' = '+v[2]),a,o:options(a,[...Array(21).keys()])}};
+ return{q:g('מְצָא','מִצְאִי')+' אֶת הַמִּסְפָּר הֶחָסֵר',pic:(!plus&&h?crossable(things(),p[0]):'')+eq(v[0]+(plus?' + ':' − ')+v[1]+' = '+v[2]),a,o:options(a,[...Array(21).keys()])}};
 const trace=(list,what)=>()=>{const c=pick(list);return{q:g('כְּתֹב','כִּתְבִי')+' עַל הַקַּוְקַוִּים אֶת '+what,trace:String(c),pic:'<canvas id="pad" width="300" height="300"></canvas>',a:c,o:[]}};
 const games={
 'כּוֹתְבִים אוֹתִיּוֹת':['✍ א','#ffd9f0',trace([...abc,...'ךםןףץ'],'הָאוֹת')],
@@ -148,10 +155,9 @@ const games={
 'צְלִיל סוֹגֵר':['ךםן','#ffb08a',letterGame(true)],
 'הָאוֹת הַחֲסֵרָה':['א_ג','#a8e6a1',()=>{const x=pick(W),i=rnd(x.b.length),a=x.b[i];return{q:g('הַשְׁלֵם','הַשְׁלִימִי')+' אֶת הָאוֹת הַחֲסֵרָה',say:x.w,pic:ph(x)+'<div class="word">'+x.b.slice(0,i)+'_'+x.b.slice(i+1)+'</div>',a,o:options(a,abc)}}],
 'כּוֹתְבִים מִלָּה':['✏️','#9bd4ff',()=>{const x=pick(W.filter(y=>y.b.length<=[2,3,4,5,5][T()]));return{q:g('כְּתֹב','כִּתְבִי')+' אֶת הַמִּלָּה',say:x.w,pic:ph(x),spell:x.b,o:mix([...x.b,...mix(abc).slice(0,1+T())])}}],
-'קוֹרְאִים':['אָ אַ','#d7c2ff',()=>{const [text,qs]=pick(texts),[q,a,b,c]=pick(qs);return{q,say:text,quiet:true,words:true,pic:'<div class="text">'+text+'</div>',a,o:mix([a,b,c])}}],
 'סוֹפְרִים':['123','#8fe3d9',()=>{const n=1+rnd([5,7,10,10,10][T()]);return{q:'כַּמָּה יֵשׁ כָּאן?',pic:five(things(),n),a:n,o:options(n,nums)}}],
 'מְחַבְּרִים':['+','#ffb3c7',()=>{const m=[3,4,5,7,9][T()],x=1+rnd(m),y=1+rnd(m),t=things();return{q:'כַּמָּה יֵשׁ בְּיַחַד?',pic:five(t,x)+'<b>+</b>'+five(t,y)+eq(x+' + '+y+' = _'),a:x+y,o:options(x+y,[...Array(21).keys()])}}],
-'מְחַסְּרִים':['−','#f7a8f0',()=>{const x=3+rnd([3,5,8,12,17][T()]),y=1+rnd(x-1),t=things();return{q:'הָיוּ '+x+', לָקְחוּ '+y+'. כַּמָּה נִשְׁאֲרוּ?',pic:five(t,x)+eq(x+' − '+y+' = _'),a:x-y,o:options(x-y,[...Array(21).keys()])}}],
+'מְחַסְּרִים':['−','#f7a8f0',()=>{const x=3+rnd([3,5,8,12,17][T()]),y=1+rnd(x-1),t=things();return{q:'הָיוּ '+x+', לָקְחוּ '+y+'. כַּמָּה נִשְׁאֲרוּ?',pic:crossable(t,x)+eq(x+' − '+y+' = _'),a:x-y,o:options(x-y,[...Array(21).keys()])}}],
 'מִי גָּדוֹל?':['9>1','#c5e86c',()=>{const o=mix(nums).slice(0,3);return{q:g('מְצָא','מִצְאִי')+' אֶת הַמִּסְפָּר הַגָּדוֹל',pic:'',a:Math.max(...o),o}}],
 'צוּרוֹת':['▲●■','#ffc59b',()=>{const c=[['הָעִגּוּל','●'],['הָרִבּוּעַ','■'],['הַמְּשֻׁלָּשׁ','▲'],['הַכּוֹכָב','★']],h=pick(c);return{q:g('לְחַץ','לַחֲצִי')+' עַל '+h[0],pic:'',a:h[1],o:options(h[1],c.map(x=>x[1]))}}],
 'צְבָעִים':[dot('#e33')+dot('#27e')+dot('#2a5'),'#fff2a8',()=>{const c=[['הָאָדֹם','#e33'],['הַכָּחֹל','#27e'],['הַיָּרֹק','#2a5'],['הַצָּהֹב','#fc0']],h=pick(c);return{q:g('לְחַץ','לַחֲצִי')+' עַל הַצֶּבַע '+h[0],pic:'',a:dot(h[1]),o:options(dot(h[1]),c.map(x=>dot(x[1])))}}]};
@@ -215,6 +221,11 @@ pets.push(...pets.slice().map(p=>[p[0]+' קֶסֶם','#cfa8ff',p[2]]));
 const isles=[['הָאִי הַיָּרֹק','#7ed36b','#ffe3a3'],['אִי הַחוֹל','#f2a93b','#ffedb8'],['אִי הַקֶּרַח','#8fd3f4','#f1fbff'],['אִי הַפְּרָחִים','#ff8fc0','#ffe6f1'],['אִי הֶחָלָל','#6c55c9','#d9d0ff']];
 games['אֶתְגָּר']=['★?★','#ffd23f',()=>{const k=Object.keys(games).filter(n=>n!=='אֶתְגָּר');return games[pick(k)][2]()}];
 let page=-1;
+const rw='דָּג,Fish,🐟;צָב,Turtle,🐢;גָּמָל,Camel,🐫;נָמָל,Ant,🐜;כַּף,Spoon,🥄;אַף,Human nose,👃;חָלָב,Milk,🥛;סַל,Basket,🧺;יָד,Hand,✋;עָנָן,Cloud,☁️;גַּג,Roof,🛖;חַלָּה,Challah,🍞;מַתָּנָה,Gift,🎁;בָּנָנָה,Banana,🍌'.split(';').map(x=>{const [w,en,e]=x.split(',');return{w,en,e}});
+const pairs=['דָּג קָטָן','צָב קָטָן','גַּל רָץ','דָּן קָם','סַבָּא שָׂם','אַבָּא בָּא','דָּנָה שָׁרָה','תָּמָר קָמָה','נָדָב שָׂמַח','חָלָב חַם','גַּג לָבָן','סַל קַל','הַדָּג שָׁט','הַצָּב גָּר','גָּד אָכַל','הָדָר רָצָה','עָנָן לָבָן','גָּמָל גָּדַל','מָרָק חַם','אַף קָטָן'];
+games['קוֹרְאִים צְלִיל']=['מָ','#d7c2ff',()=>{const C=['בּ','מ','ל','ס','ר','נ','ד','ג','ק','שׁ','ת'],v=pick(['\u05B7','\u05B8']),o=mix(C).slice(0,3).map(c=>c+v),a=pick(o);return{q:'לַחֲצוּ עַל הַצְּלִיל שֶׁשְּׁמַעְתֶּם',say:a,words:true,pic:'<div class="word">👂</div>',a,o}}];
+games['קוֹרְאִים מִלָּה']=['דָּג','#c3b1ff',()=>{const o=mix(rw).slice(0,3),x=pick(o);return{q:'קִרְאוּ וְלַחֲצוּ עַל הַתְּמוּנָה',pic:'<div class="word">'+x.w+'</div>',a:ph(x),o:o.map(y=>ph(y))}}];
+games['קוֹרְאִים 2 מִלִּים']=['דָּג קָטָן','#b39dff',()=>{const o=mix(pairs).slice(0,3),a=pick(o);return{q:'שִׁמְעוּ וְלַחֲצוּ עַל מָה שֶׁשְּׁמַעְתֶּם',say:a,words:true,pic:'<div class="word">👂</div>',a,o}}];
 games['צֵרוּפִים']=['מָ מִ','#ffd6a5',()=>{const L=['מ','ל','נ','ר','ד','ס'],V=['\u05B8','\u05B4','\u05B5'],[c,d]=mix(L),[v,u]=mix(V),a=c+v;return{q:g('חַבֵּר','חַבְּרִי')+' אוֹת וּתְנוּעָה',say:a,pic:'<div class="word">'+c+' + ◌'+v+'</div>',a,o:mix([a,c+u,d+v])}}];
 games['לִפְנֵי וְאַחֲרֵי']=['4 ? 6','#cdb4ff',()=>{const n=2+rnd(18),after=rnd(2),a=after?n+1:n-1;return{q:'אֵיזֶה מִסְפָּר בָּא '+(after?'אַחֲרֵי':'לִפְנֵי')+' '+n+'?',pic:'',a,o:mix([a,n,after?n-1:n+1])}}];
 const sheets=[
@@ -224,7 +235,9 @@ const sheets=[
 ['הָאוֹת הַחֲסֵרָה','פירוק מילה לצלילים','הצביעו על כל אות ואמרו את צלילה.'],
 ['לִפְנֵי וְאַחֲרֵי','רצף המספרים','היעזרו בסרגל או בספירה בקול.'],
 ['תַּרְגִּילִים','חיבור, חיסור ומספר חסר','מהמוחשי (חפצים), לציור, ואז למספרים.'],
-['קוֹרְאִים','הבנת הנקרא','קראו, שאלו, ובקשו להראות בטקסט את התשובה.']];
+['קוֹרְאִים צְלִיל','אות וצליל','אמרו את הצליל יחד ואז חפשו את האות.'],
+['קוֹרְאִים מִלָּה','קריאת מילה','הילד קורא לבד, צליל אחר צליל.'],
+['קוֹרְאִים 2 מִלִּים','קריאת צירוף','הצביעו על כל מילה בזמן הקריאה.']];
 function sheetMenu(){
  round++;scrollTo(0,0);
  $('app').innerHTML='<button id="back">לָאִי</button><div class="board"><div class="q">דַּפֵּי עֲבוֹדָה</div></div><div class="list"></div><div class="board rep"><div class="q">אסטרטגיות להורים</div><p>10–15 דקות ביום עדיפות על תרגול ארוך.</p><p>הדגמה, תרגול יחד, ואז לבד.</p><p>חזרה על נושא אחרי יום ואחרי שבוע.</p><p>שבחו את המאמץ, ולא רק את התשובה.</p><p>שלבו משחק, תנועה וחפצים מהבית.</p></div>';
@@ -245,23 +258,23 @@ function sheet(i){
   $('items').append(d)}
  photos();
 }
-const base=['צְלִיל פּוֹתֵחַ','כּוֹתְבִים אוֹתִיּוֹת','סוֹפְרִים','צְלִיל סוֹגֵר','כּוֹתְבִים מִסְפָּרִים','מְחַבְּרִים','הָאוֹת הַחֲסֵרָה','מְחַסְּרִים','כּוֹתְבִים מִלָּה','תַּרְגִּילִים','קוֹרְאִים','אֶתְגָּר'];
-const levels=Array.from({length:60},(_,i)=>base[i%12]);
+const base=['צְלִיל פּוֹתֵחַ','כּוֹתְבִים אוֹתִיּוֹת','סוֹפְרִים','צְלִיל סוֹגֵר','כּוֹתְבִים מִסְפָּרִים','מְחַבְּרִים','הָאוֹת הַחֲסֵרָה','מְחַסְּרִים','כּוֹתְבִים מִלָּה','תַּרְגִּילִים','קוֹרְאִים צְלִיל','קוֹרְאִים מִלָּה','קוֹרְאִים 2 מִלִּים','אֶתְגָּר'];
+const levels=Array.from({length:70},(_,i)=>base[i%14]);
 function menu(){
  persist();round++;document.body.className='';level=-1;scrollTo(0,0);
  const hi='שָׁלוֹם '+kid+', '+g('בְּחַר','בַּחֲרִי')+' שָׁלָב וְנַתְחִיל!';
  $('app').innerHTML='<div class="board hello">'+pet(pal)+'<div class="q" id="hi"></div></div><div class="kids"><button id="album" class="album-btn"><span class="minis">'+pet(0)+pet(1)+pet(2)+'</span>אַלְבּוֹם הַמַּדְבֵּקוֹת שֶׁלִּי<small>'+owned()+' מִתּוֹךְ '+pets.length+'</small></button><button id="free"><b>🎲</b>מִשְׂחָקִים</button></div><div class="nav"><button id="prev">→</button><b id="isle"></b><button id="next">←</button></div><div class="island"></div><p><button id="sh" class="sheets-btn">📝 דַּפֵּי עֲבוֹדָה</button></p><section class="adults"><h2>לַהוֹרִים</h2><button id="par">📊 דּוּחַ הִתְקַדְּמוּת</button><button id="who">👧 הַחְלָפַת יֶלֶד</button><button id="test">🔊 בְּדִיקַת קוֹל</button></section>';
  $('hi').textContent=hi;say(hi);$('free').onclick=freeMenu;$('album').onclick=album;$('par').onclick=parents;$('who').onclick=setup;$('test').onclick=()=>say('שָׁלוֹם! שׁוֹמְעִים אוֹתִי?');$('sh').onclick=sheetMenu;
- if(page<0)page=Math.min(4,Math.floor(opened/12));
+ if(page<0)page=Math.min(4,Math.floor(opened/14));
  const [title,edge,sand]=isles[page],land=document.querySelector('.island');
  land.style.borderColor=edge;land.style.background=sand;$('isle').textContent=title+' ('+(page+1)+'/5)';
  $('prev').disabled=page===0;$('next').disabled=page===4;
  $('prev').onclick=()=>{page--;menu()};$('next').onclick=()=>{page++;menu()};
- levels.forEach((name,i)=>{if(Math.floor(i/12)!==page)return;const b=document.createElement('button');b.className='node'+(i<opened?' done':i===opened?' now':'');b.disabled=i>opened;
+ levels.forEach((name,i)=>{if(Math.floor(i/14)!==page)return;const b=document.createElement('button');b.className='node'+(i<opened?' done':i===opened?' now':'');b.disabled=i>opened;
   b.innerHTML=(i===opened?pet(pal):'')+'<b>'+(i<opened?'★':i+1)+'</b><small>'+name+'</small>';
   b.onclick=()=>{level=i;cur=name;streak=0;errs=0;clean=0;ask()};document.querySelector('.island').append(b)});
 }
-const tips={'צֵרוּפִים':'שחקו ברכבת צלילים: מ... ָ... מָ.','לִפְנֵי וְאַחֲרֵי':'ספרו קדימה ואחורה בעלייה במדרגות.','צְלִיל פּוֹתֵחַ':'שחקו "אני רואה משהו שמתחיל בצליל..."','צְלִיל סוֹגֵר':'אמרו מילה והדגישו את הצליל האחרון.','כּוֹתְבִים אוֹתִיּוֹת':'כתבו אותיות באוויר, בחול או בקמח.','כּוֹתְבִים מִסְפָּרִים':'כתבו מספרים גדולים ועברו עליהם באצבע.','סוֹפְרִים':'ספרו יחד מדרגות, כפות ופירות.','מְחַבְּרִים':'חברו שתי ערימות קטנות של חפצים.','מְחַסְּרִים':'קחו כמה חפצים מערימה ושאלו כמה נשארו.','תַּרְגִּילִים':'המחישו את המספר החסר בעזרת קוביות.','הָאוֹת הַחֲסֵרָה':'פרקו מילה לצלילים בקול.','כּוֹתְבִים מִלָּה':'הרכיבו מילים קצרות מאותיות מגנט.','קוֹרְאִים':'קראו יחד באצבע ושאלו "מי?" ו"מה?".','אֶתְגָּר':'חזרו לנושא שהיה קשה.'};
+const tips={'צֵרוּפִים':'שחקו ברכבת צלילים: מ... ָ... מָ.','לִפְנֵי וְאַחֲרֵי':'ספרו קדימה ואחורה בעלייה במדרגות.','צְלִיל פּוֹתֵחַ':'שחקו "אני רואה משהו שמתחיל בצליל..."','צְלִיל סוֹגֵר':'אמרו מילה והדגישו את הצליל האחרון.','כּוֹתְבִים אוֹתִיּוֹת':'כתבו אותיות באוויר, בחול או בקמח.','כּוֹתְבִים מִסְפָּרִים':'כתבו מספרים גדולים ועברו עליהם באצבע.','סוֹפְרִים':'ספרו יחד מדרגות, כפות ופירות.','מְחַבְּרִים':'חברו שתי ערימות קטנות של חפצים.','מְחַסְּרִים':'קחו כמה חפצים מערימה ושאלו כמה נשארו.','תַּרְגִּילִים':'המחישו את המספר החסר בעזרת קוביות.','הָאוֹת הַחֲסֵרָה':'פרקו מילה לצלילים בקול.','כּוֹתְבִים מִלָּה':'הרכיבו מילים קצרות מאותיות מגנט.','קוֹרְאִים צְלִיל':'כתבו אות עם קמץ והגו אותה יחד.','קוֹרְאִים מִלָּה':'קראו שלטים ומילים קצרות בבית.','קוֹרְאִים 2 מִלִּים':'כתבו פתק של שתי מילים וקראו יחד.','אֶתְגָּר':'חזרו לנושא שהיה קשה.'};
 let errs=0,clean=0,log={};
 try{log=JSON.parse(localStorage.getItem('log'))||{}}catch(e){}
 const grade=c=>c===5?'★★★ שליטה טובה':c>=3?'★★☆ בדרך הנכונה':'★☆☆ כדאי לתרגל עוד';
