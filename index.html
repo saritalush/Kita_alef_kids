@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>מוכנים לכיתה א׳</title>
 <meta name="claude:search" content="משחקי הכנה לכיתה א׳ בעברית לילדים. בוחרים משחק של אות פותחת, ספירה, חיבור, צורות או דפוסים, עונים בלחיצה וצוברים כוכבים. עיצוב בהשראת לוח כיתה.">
@@ -155,13 +156,17 @@ let stars=0,cur,last,round=0,kid='',girl=false,streak=0;
 try{stars=+localStorage.getItem('stars')||0;kid=localStorage.getItem('kid')||'';girl=localStorage.getItem('girl')==='1'}catch(e){}
 $('n').textContent=stars;
 const g=(m,f)=>girl?f:m,synth=window.speechSynthesis;
+const player=new Audio();
+function online(t){
+ player.src='https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=iw&q='+encodeURIComponent(t.slice(0,190));
+ player.play().then(()=>{$('snd').textContent=''}).catch(()=>{$('snd').textContent='לא הצלחנו להשמיע. בדקו שהטלפון לא על השתקה, הגבירו עוצמת מדיה, ולחצו על 🔊 שוב.'});
+}
 function say(t){
- const fail=()=>{$('snd').textContent='אין קול? פתחו את הקישור בדפדפן Chrome או Safari, הגבירו את העוצמה, בטלו מצב שקט, וודאו שמותקן בטלפון קול בעברית.'};
- if(!synth)return fail();
- synth.cancel();synth.resume();
- const u=new SpeechSynthesisUtterance(t);u.lang='he-IL';u.rate=.8;
- const v=synth.getVoices().find(v=>/^(he|iw)/i.test(v.lang));if(v)u.voice=v;
- clearTimeout(say.t);say.t=setTimeout(fail,3000);
+ clearTimeout(say.t);player.pause();if(synth)synth.cancel();
+ const v=synth&&synth.getVoices().find(v=>/^(he|iw)/i.test(v.lang));
+ if(!v)return online(t);
+ const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.8;
+ say.t=setTimeout(()=>{synth.cancel();online(t)},1500);
  u.onstart=()=>{clearTimeout(say.t);$('snd').textContent=''};
  synth.speak(u);
 }
@@ -187,12 +192,9 @@ pets.push(...pets.slice().map(p=>[p[0]+' קֶסֶם','#cfa8ff',p[2]]));
 const isles=[['הָאִי הַיָּרֹק','#7ed36b','#ffe3a3'],['אִי הַחוֹל','#f2a93b','#ffedb8'],['אִי הַקֶּרַח','#8fd3f4','#f1fbff'],['אִי הַפְּרָחִים','#ff8fc0','#ffe6f1'],['אִי הֶחָלָל','#6c55c9','#d9d0ff']];
 games['אֶתְגָּר']=['★?★','#ffd23f',()=>{const k=Object.keys(games).filter(n=>n!=='אֶתְגָּר');return games[pick(k)][2]()}];
 let page=-1;
-const syl={Lion:2,Banana:3,House:2,Camel:2,Fish:1,Bear:1,Dog:2,Cat:2,Lemon:2,Elephant:1,Turtle:1,Sun:2,Apple:3,Candle:1,Horse:1,Flower:2,Tree:1,Zebra:2,Strawberry:1,Hat:2,'Key (lock)':3,Balloon:2};
-games['הֲבָרוֹת']=['טָ־טָ','#b8f2e6',()=>{const x=pick(W),a=syl[x.en];return{q:g('מְחָא','מַחֲאִי')+' כַּפַּיִם: כַּמָּה הֲבָרוֹת?',say:x.w,pic:ph(x),a,o:[1,2,3]}}];
 games['צֵרוּפִים']=['מָ מִ','#ffd6a5',()=>{const L=['מ','ל','נ','ר','ד','ס'],V=['\u05B8','\u05B4','\u05B5'],[c,d]=mix(L),[v,u]=mix(V),a=c+v;return{q:g('חַבֵּר','חַבְּרִי')+' אוֹת וּתְנוּעָה',say:a,pic:'<div class="word">'+c+' + ◌'+v+'</div>',a,o:mix([a,c+u,d+v])}}];
 games['לִפְנֵי וְאַחֲרֵי']=['4 ? 6','#cdb4ff',()=>{const n=2+rnd(18),after=rnd(2),a=after?n+1:n-1;return{q:'אֵיזֶה מִסְפָּר בָּא '+(after?'אַחֲרֵי':'לִפְנֵי')+' '+n+'?',pic:'',a,o:mix([a,n,after?n-1:n+1])}}];
 const sheets=[
-['הֲבָרוֹת','מודעות פונולוגית','מחאו כף לכל הברה, לאט ואז מהר.'],
 ['צְלִיל פּוֹתֵחַ','זיהוי צליל ואות','מתחו את הצליל הראשון: "ששש-מש".'],
 ['צְלִיל סוֹגֵר','האזנה לסוף המילה','אמרו את המילה והדגישו את סופה.'],
 ['צֵרוּפִים','חיבור עיצור ותנועה','קודם הדגימו, אחר כך יחד, ואז הילד לבד.'],
@@ -236,7 +238,7 @@ function menu(){
   b.innerHTML=(i===opened?pet(pal):'')+'<b>'+(i<opened?'★':i+1)+'</b><small>'+name+'</small>';
   b.onclick=()=>{level=i;cur=name;streak=0;errs=0;clean=0;ask()};document.querySelector('.island').append(b)});
 }
-const tips={'הֲבָרוֹת':'מחאו כפיים לפי ההברות בשמות בני המשפחה.','צֵרוּפִים':'שחקו ברכבת צלילים: מ... ָ... מָ.','לִפְנֵי וְאַחֲרֵי':'ספרו קדימה ואחורה בעלייה במדרגות.','צְלִיל פּוֹתֵחַ':'שחקו "אני רואה משהו שמתחיל בצליל..."','צְלִיל סוֹגֵר':'אמרו מילה והדגישו את הצליל האחרון.','כּוֹתְבִים אוֹתִיּוֹת':'כתבו אותיות באוויר, בחול או בקמח.','כּוֹתְבִים מִסְפָּרִים':'כתבו מספרים גדולים ועברו עליהם באצבע.','סוֹפְרִים':'ספרו יחד מדרגות, כפות ופירות.','מְחַבְּרִים':'חברו שתי ערימות קטנות של חפצים.','מְחַסְּרִים':'קחו כמה חפצים מערימה ושאלו כמה נשארו.','תַּרְגִּילִים':'המחישו את המספר החסר בעזרת קוביות.','הָאוֹת הַחֲסֵרָה':'פרקו מילה לצלילים בקול.','כּוֹתְבִים מִלָּה':'הרכיבו מילים קצרות מאותיות מגנט.','קוֹרְאִים':'קראו יחד באצבע ושאלו "מי?" ו"מה?".','אֶתְגָּר':'חזרו לנושא שהיה קשה.'};
+const tips={'צֵרוּפִים':'שחקו ברכבת צלילים: מ... ָ... מָ.','לִפְנֵי וְאַחֲרֵי':'ספרו קדימה ואחורה בעלייה במדרגות.','צְלִיל פּוֹתֵחַ':'שחקו "אני רואה משהו שמתחיל בצליל..."','צְלִיל סוֹגֵר':'אמרו מילה והדגישו את הצליל האחרון.','כּוֹתְבִים אוֹתִיּוֹת':'כתבו אותיות באוויר, בחול או בקמח.','כּוֹתְבִים מִסְפָּרִים':'כתבו מספרים גדולים ועברו עליהם באצבע.','סוֹפְרִים':'ספרו יחד מדרגות, כפות ופירות.','מְחַבְּרִים':'חברו שתי ערימות קטנות של חפצים.','מְחַסְּרִים':'קחו כמה חפצים מערימה ושאלו כמה נשארו.','תַּרְגִּילִים':'המחישו את המספר החסר בעזרת קוביות.','הָאוֹת הַחֲסֵרָה':'פרקו מילה לצלילים בקול.','כּוֹתְבִים מִלָּה':'הרכיבו מילים קצרות מאותיות מגנט.','קוֹרְאִים':'קראו יחד באצבע ושאלו "מי?" ו"מה?".','אֶתְגָּר':'חזרו לנושא שהיה קשה.'};
 let errs=0,clean=0,log={};
 try{log=JSON.parse(localStorage.getItem('log'))||{}}catch(e){}
 const grade=c=>c===5?'★★★ שליטה טובה':c>=3?'★★☆ בדרך הנכונה':'★☆☆ כדאי לתרגל עוד';
