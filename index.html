@@ -104,6 +104,9 @@ body{overflow-x:hidden}
 .island .node small{display:block}
 .sheets-btn{width:100%;margin-top:14px}
 body:has(.island) header h1{font-size:1.15rem}body:has(.island) main{padding-top:8px}
+#saved{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
+.player button{width:100%}.player b,.player small{display:block}.player .pet{width:56px;height:56px}
+.player .del{margin-top:10px;font-size:.75rem;min-height:36px;padding:4px}
 </style>
 </head>
 <body>
@@ -170,13 +173,33 @@ function say(t){
  u.onstart=()=>{clearTimeout(say.t);$('snd').textContent=''};
  synth.speak(u);
 }
+let kids=null;
+const store=()=>{try{localStorage.setItem('kids',JSON.stringify(kids))}catch(e){}};
+function persist(){
+ if(!kids||!kid)return;
+ const p={n:kid,girl,stars,opened,pal,log},i=kids.findIndex(k=>k.n===kid);
+ if(i>=0)kids[i]=p;else kids.push(p);store();
+}
+function play(p){kid=p.n;girl=p.girl;stars=p.stars;opened=p.opened;pal=p.pal;log=p.log;page=-1;$('n').textContent=stars;menu()}
 function setup(){
- round++;let sex=kid?girl:null;
- $('app').innerHTML='<div class="board"><div class="q">כִּתְבוּ אֶת הַשֵּׁם</div><input id="name" maxlength="20" aria-label="שם"></div><div class="row"><button id="boy">👦 בֵּן</button><button id="girl">👧 בַּת</button></div><button id="go">▶️ מַתְחִילִים</button><p id="msg" role="status"></p>';
- $('name').value=kid;
- const mark=()=>{$('boy').className=sex===false?'sel':'';$('girl').className=sex===true?'sel':''};mark();
+ round++;document.body.className='';scrollTo(0,0);
+ if(!kids){try{kids=JSON.parse(localStorage.getItem('kids'))}catch(e){}
+  if(!kids){kids=[];if(kid)persist()}}
+ let sex=null;
+ $('app').innerHTML='<div class="board"><div class="q">מִי מְשַׂחֵק?</div><div id="saved"></div></div><div class="board"><div class="q">שַׂחְקָן חָדָשׁ</div><input id="name" maxlength="20" placeholder="שֵׁם" aria-label="שֵׁם"><div class="row"><button id="boy">👦 בֵּן</button><button id="girl">👧 בַּת</button></div><button id="go">▶️ מַתְחִילִים</button><p id="msg" role="status"></p></div>';
+ kids.forEach((k,i)=>{const d=document.createElement('div');d.className='player';
+  const b=document.createElement('button'),x=document.createElement('button');
+  b.innerHTML=pet(k.pal)+'<b></b><small>★ '+k.stars+'</small>';b.querySelector('b').textContent=k.n;b.onclick=()=>play(k);
+  x.textContent='✕ מְחִיקָה';x.className='del';let sure=false;
+  x.onclick=()=>{if(!sure){sure=true;x.textContent='לִמְחֹק? לְחִיצָה נוֹסֶפֶת';return}kids.splice(i,1);if(k.n===kid)kid='';store();setup()};
+  d.append(b,x);$('saved').append(d)});
+ const mark=()=>{$('boy').className=sex===false?'sel':'';$('girl').className=sex===true?'sel':''};
  $('boy').onclick=()=>{sex=false;mark()};$('girl').onclick=()=>{sex=true;mark()};
- $('go').onclick=()=>{const n=$('name').value.trim();if(!n||sex===null){$('msg').textContent='צָרִיךְ לִכְתֹּב שֵׁם וְלִבְחֹר בֵּן אוֹ בַּת';return}kid=n;girl=sex;try{localStorage.setItem('kid',kid);localStorage.setItem('girl',girl?'1':'0')}catch(e){}menu()};
+ $('go').onclick=()=>{const n=$('name').value.trim(),old=kids.find(k=>k.n===n);
+  if(old)return play(old);
+  if(!n||sex===null){$('msg').textContent='צָרִיךְ לִכְתֹּב שֵׁם וְלִבְחֹר בֵּן אוֹ בַּת';return}
+  if(kids.length>=3){$('msg').textContent='יֵשׁ כְּבָר 3 יְלָדִים. מִחֲקוּ אֶחָד כְּדֵי לְהוֹסִיף.';return}
+  const p={n,girl:sex,stars:0,opened:0,pal:0,log:{}};kids.push(p);store();play(p)};
 }
 try{stars=+localStorage.getItem('stars')||0}catch(e){}
 $('n').textContent=stars;
@@ -225,9 +248,9 @@ function sheet(i){
 const base=['צְלִיל פּוֹתֵחַ','כּוֹתְבִים אוֹתִיּוֹת','סוֹפְרִים','צְלִיל סוֹגֵר','כּוֹתְבִים מִסְפָּרִים','מְחַבְּרִים','הָאוֹת הַחֲסֵרָה','מְחַסְּרִים','כּוֹתְבִים מִלָּה','תַּרְגִּילִים','קוֹרְאִים','אֶתְגָּר'];
 const levels=Array.from({length:60},(_,i)=>base[i%12]);
 function menu(){
- round++;document.body.className='';level=-1;scrollTo(0,0);
+ persist();round++;document.body.className='';level=-1;scrollTo(0,0);
  const hi='שָׁלוֹם '+kid+', '+g('בְּחַר','בַּחֲרִי')+' שָׁלָב וְנַתְחִיל!';
- $('app').innerHTML='<div class="board hello">'+pet(pal)+'<div class="q" id="hi"></div></div><div class="kids"><button id="album" class="album-btn"><span class="minis">'+pet(0)+pet(1)+pet(2)+'</span>אַלְבּוֹם הַמַּדְבֵּקוֹת שֶׁלִּי<small>'+owned()+' מִתּוֹךְ '+pets.length+'</small></button><button id="free"><b>🎲</b>מִשְׂחָקִים</button></div><div class="nav"><button id="prev">→</button><b id="isle"></b><button id="next">←</button></div><div class="island"></div><p><button id="sh" class="sheets-btn">📝 דַּפֵּי עֲבוֹדָה</button></p><section class="adults"><h2>לַהוֹרִים</h2><button id="par">📊 דּוּחַ הִתְקַדְּמוּת</button><button id="who">✏️ שֵׁם הַיֶּלֶד</button><button id="test">🔊 בְּדִיקַת קוֹל</button></section>';
+ $('app').innerHTML='<div class="board hello">'+pet(pal)+'<div class="q" id="hi"></div></div><div class="kids"><button id="album" class="album-btn"><span class="minis">'+pet(0)+pet(1)+pet(2)+'</span>אַלְבּוֹם הַמַּדְבֵּקוֹת שֶׁלִּי<small>'+owned()+' מִתּוֹךְ '+pets.length+'</small></button><button id="free"><b>🎲</b>מִשְׂחָקִים</button></div><div class="nav"><button id="prev">→</button><b id="isle"></b><button id="next">←</button></div><div class="island"></div><p><button id="sh" class="sheets-btn">📝 דַּפֵּי עֲבוֹדָה</button></p><section class="adults"><h2>לַהוֹרִים</h2><button id="par">📊 דּוּחַ הִתְקַדְּמוּת</button><button id="who">👧 הַחְלָפַת יֶלֶד</button><button id="test">🔊 בְּדִיקַת קוֹל</button></section>';
  $('hi').textContent=hi;say(hi);$('free').onclick=freeMenu;$('album').onclick=album;$('par').onclick=parents;$('who').onclick=setup;$('test').onclick=()=>say('שָׁלוֹם! שׁוֹמְעִים אוֹתִי?');$('sh').onclick=sheetMenu;
  if(page<0)page=Math.min(4,Math.floor(opened/12));
  const [title,edge,sand]=isles[page],land=document.querySelector('.island');
@@ -244,7 +267,7 @@ try{log=JSON.parse(localStorage.getItem('log'))||{}}catch(e){}
 const grade=c=>c===5?'★★★ שליטה טובה':c>=3?'★★☆ בדרך הנכונה':'★☆☆ כדאי לתרגל עוד';
 function report(name){
  round++;document.body.className='';scrollTo(0,0);
- log[name]={c:clean,e:errs};save('log',JSON.stringify(log));
+ log[name]={c:clean,e:errs};save('log',JSON.stringify(log));persist();
  $('app').innerHTML='<div class="board rep"><div class="q">משוב להורים</div><div>'+name+'</div><b>'+grade(clean)+'</b><div>'+clean+' מתוך 5 משימות הצליחו בניסיון ראשון.<br>טעויות בשלב: '+errs+'</div><div>💡 '+tips[name]+'</div><small>זו התרשמות משלב קצר, לא אבחון.</small></div><button id="go">ממשיכים לאי</button>';
  $('go').onclick=menu;
 }
@@ -255,7 +278,7 @@ function parents(){
  $('go').onclick=menu;
 }
 function album(){
- round++;scrollTo(0,0);const have=owned();
+ persist();round++;scrollTo(0,0);const have=owned();
  $('app').innerHTML='<button id="back">לָאִי</button><div class="book"><h2 id="bt"></h2><p>אָסַפְתָּ '+have+' מִתּוֹךְ '+pets.length+' מַדְבֵּקוֹת</p><div class="bar"><i style="width:'+have/pets.length*100+'%"></i></div><p>'+(have<pets.length?'עוֹד '+(20-stars%20)+' ★ לַמַּדְבֵּקָה הַבָּאָה':'הָאַלְבּוֹם מָלֵא!')+'</p><div class="page"></div></div>';
  if(girl)$('app').innerHTML=$('app').innerHTML.replace('אָסַפְתָּ','אָסַפְתְּ');
  $('bt').textContent='📒 אַלְבּוֹם הַמַּדְבֵּקוֹת שֶׁל '+kid;$('back').onclick=menu;
@@ -285,7 +308,7 @@ function ask(){
  const e0=errs;const win=()=>{done=true;if(errs===e0)clean++;const had=owned();const p=pick(['כָּל הַכָּבוֹד','יֹפִי','מְצֻיָּן']);if(first){stars++;$('n').textContent=stars;try{localStorage.setItem('stars',stars)}catch(e){}}
   streak++;const full=streak===5;$('msg').textContent=full?'זָכִיתָ בְּגָבִיעַ! 🏆':p+'!';
   if(girl&&full)$('msg').textContent='זָכִית בְּגָבִיעַ! 🏆';if(full&&level===opened){opened++;page=-1;save('lvl',opened);stars+=3;$('n').textContent=stars;save('stars',stars);$('msg').textContent='שָׁלָב חָדָשׁ נִפְתַּח! +3 ★'}
-  const fresh=owned()>had;if(fresh)$('msg').innerHTML=pet(owned()-1)+'<br>חַיָּה חֲדָשָׁה בָּאַלְבּוֹם!';say(p+' '+kid);confetti(full?60:18);if(full)streak=0;
+  const fresh=owned()>had;if(fresh)$('msg').innerHTML=pet(owned()-1)+'<br>חַיָּה חֲדָשָׁה בָּאַלְבּוֹם!';persist();say(p+' '+kid);confetti(full?60:18);if(full)streak=0;
   const r=round;setTimeout(()=>{if(r===round){if(full&&level>=0)report(cur);else ask()}},full||fresh?3500:2200)};
  const miss=b=>{first=false;errs++;b.classList.add('no');$('msg').textContent='כִּמְעַט! נְנַסֶּה שׁוּב';say('נְנַסֶּה שׁוּב');setTimeout(()=>b.classList.remove('no'),700)};
  if(t.o.length===4)document.querySelector('.grid').style.gridTemplateColumns='1fr 1fr';
